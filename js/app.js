@@ -71,7 +71,7 @@
   document.addEventListener('click', async (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; const goal = document.getElementById(a.hash.slice(1)); if (!goal) return; e.preventDefault(); history.pushState(null, '', a.hash); const y = () => (goal.id === 'top' ? 0 : goal.getBoundingClientRect().top + scrollY + (goal.id === 'menu' ? 1 : 0));
     if (!motion) scrollTo({ top: y(), behavior: 'instant' });
-    else if (Math.abs(y() - scrollY) > innerHeight * 2.2) { veil.style.background = goal.id === 'top' ? '#E6E7E0' : getComputedStyle(goal).backgroundColor; veil.classList.add('on'); await wait(330); if (lenis) lenis.scrollTo(y(), { immediate: true, force: true }); else scrollTo({ top: y(), behavior: 'instant' }); glide = null; await wait(110); veil.classList.remove('on'); }
+    else if (Math.abs(y() - scrollY) > innerHeight * 2.2) { veil.style.background = goal.id === 'top' ? 'var(--flag)' : getComputedStyle(goal).backgroundColor; veil.classList.add('on'); await wait(330); if (lenis) lenis.scrollTo(y(), { immediate: true, force: true }); else scrollTo({ top: y(), behavior: 'instant' }); glide = null; await wait(110); veil.classList.remove('on'); }
     else if (lenis) lenis.scrollTo(y(), { duration: 1.1, easing: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) }); else scrollTo({ top: y(), behavior: 'smooth' });
     if (goal.id !== 'top') { goal.tabIndex = -1; goal.focus({ preventScroll: true }); }
   });
@@ -86,7 +86,7 @@
   let H = 1, top = 0; const measure = () => { H = pin.offsetHeight || 1; top = stage.offsetTop; if (window.Fire && root.classList.contains('gl')) stage.style.height = `${(window.Fire.END + 1) * H}px`; else stage.style.height = ''; };
   measure(); addEventListener('resize', () => { measure(); mark(); }); addEventListener('load', measure); addEventListener('fire-off', () => { measure(); [openSay, filmSay, ...says].forEach((el) => { el.style.cssText = el.style.cssText.replace(/(opacity|visibility|transform):[^;]*;?/g, ''); }); });
   function words(s) { // the text that goes with each moment of the opening
-    const F = window.Fire; set(openSay, 1 - part(s, .12, F.HOLE[0] + .15), -s * 90); const f0 = F.HOLE[0] + (F.HOLE[1] - F.HOLE[0]) * .62, f1 = F.DISH[0].at[0]; set(filmSay, part(s, f0, f0 + .25) * (1 - part(s, f1 - .12, f1 + .12)), (1 - part(s, f0, f0 + .3)) * 30);
+    const F = window.Fire; set(openSay, 1 - part(s, .02, .26), -s * 150); const f0 = F.HOLE[0] + (F.HOLE[1] - F.HOLE[0]) * .62, f1 = F.DISH[0].at[0]; set(filmSay, part(s, f0, f0 + .25) * (1 - part(s, f1 - .12, f1 + .12)), (1 - part(s, f0, f0 + .3)) * 30);
     says.forEach((el, i) => { const a = F.DISH[i].at[1] - .16, b = F.DISH[i + 1].at[0], o = part(s, a, a + .22) * (1 - part(s, b - .02, b + .16)); if (o < .01 && still.get(el) === '0') return; const d = (1 - part(s, a, a + .26)) * 46; set(el, o, 0); if (o < .01) { still.set(el, '0'); return; } el.style.setProperty('--d', `${d.toFixed(1)}px`); });
   }
   let last = performance.now(), prev = -1;
