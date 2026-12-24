@@ -1,5 +1,5 @@
-/* The opening, drawn live in plain WebGL2: a bed of coals with the restaurant's name burning in it, a hole that burns
-   through to their own grill video, then plates that arrive as flames sweep up the screen. No 3D library. */
+/* The opening, drawn live in plain WebGL2: a wall of hand-painted Portuguese tiles with the restaurant's name and the Barcelos
+   rooster on it, a hole that burns through to their own grill video, then plates that arrive as flames sweep up the screen. */
 (() => {
   'use strict';
   const root = document.documentElement, $ = (s) => document.querySelector(s);
@@ -48,42 +48,27 @@
   float vn(vec2 p, float per, float s) { vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return mix(mix(h(mod(i, per), s), h(mod(i + vec2(1, 0), per), s), f.x), mix(h(mod(i + vec2(0, 1), per), s), h(mod(i + 1., per), s), f.x), f.y); }
   float fb(vec2 u, float per, float s) { float a = .5, v = 0.; for (int i = 0; i < 6; i++) { v += a * vn(u * per, per, s + float(i) * 17.); a *= .52; per *= 2.; } return clamp((v / .98 - .5) * 1.9 + .5, 0., 1.); }
   void main() { vec2 u = gl_FragCoord.xy / uR; o = vec4(fb(u, 4., 1.), fb(u, 6., 91.), fb(u, 24., 41.), h(gl_FragCoord.xy, 5.)); }`;
-  const BAKE = `#version 300 es
-  precision highp float; precision highp sampler2D;
-  uniform vec2 uR; uniform float uF; uniform sampler2D tN; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
-  vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
-  float lump(vec2 p, out float ed, out vec2 ctr, out vec2 id) {
-    vec2 x = p * uF; x += (vec2(texture(tN, x * .043).r, texture(tN, x * .043 + .37).g) - .5) * 1.1; vec2 n = floor(x), f = fract(x), mg, mr; float md = 9.;
-    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), r = g + h2(n + g) * .84 + .08 - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } }
-    ed = 9.; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = mg + vec2(i, j), r = g + h2(n + g) * .84 + .08 - f; if (dot(mr - r, mr - r) > 1e-5) ed = min(ed, dot(.5 * (mr + r), normalize(r - mr))); }
-    ctr = mr; id = n + mg; vec2 tilt = h2(id + 9.1) - .5; float dome = pow(smoothstep(0., .40, ed), .62), rough = texture(tN, x * .11 + id * .13).r, fine = texture(tN, x * .16 + id * .31).b;
-    float cut = abs(dot(ctr, normalize(tilt + .001)) + (rough - .5) * .5); // a crack or facet across the lump
-    return dome * (.62 + .5 * h2(id + 3.3).x) + dome * dot(ctr, tilt) * .95 + dome * (rough - .5) * .62 + (fine - .5) * .20 * dome - smoothstep(.07, 0., cut) * .16 * dome;
-  }
+  // tiles: glaze, brush marks, grout, moving shade from leaves, and the grill's glow coming through the gaps
+  const WALL = TOP + `
+  uniform sampler2D tM, tH, tS; uniform vec2 uN, uPan, uSun; uniform float uZoom, uIgn, uBoil;
+  vec4 h4(vec2 i) { vec4 v = fract(i.xyxy * vec4(.1031, .1030, .0973, .1099)); v += dot(v, v.wzxy + 33.33); return fract((v.xxyz + v.yzzw) * v.zywx); }
   void main() {
-    vec2 p = (gl_FragCoord.xy - .5 * uR) / uR.y; float ed, e2; vec2 c, c2, id, i2; float e = 1.4 / uR.y, h = lump(p, ed, c, id), k = 1. / (e * uF);
-    float hx = lump(p + vec2(e, 0.), e2, c2, i2), hy = lump(p + vec2(0., e), e2, c2, i2); vec3 n = normalize(vec3((h - hx) * k, (h - hy) * k, 1.5));
-    float skin = texture(tN, p * uF * .13 + id * .27).b * .6 + texture(tN, p * uF * .06 + id * .41).r * .4;
-    o0 = vec4(n.xy * .5 + .5, clamp(h * .7, 0., 1.), clamp(ed * 1.6, 0., 1.)); o1 = vec4(clamp(c / 3. + .5, 0., 1.), h2(id + 5.7).x, skin);
-  }`;
-  const COALS = TOP + `
-  uniform sampler2D tA, tB, tM, tH; uniform float uF, uZoom, uIgn, uBoil, uLump, uDim; uniform vec2 uPan;
-  float soft(vec2 u) { return textureLod(tM, u, 5.).r; }
-  void main() {
-    vec2 p = (gl_FragCoord.xy - .5 * uR) / uR.y, as = vec2(uR.y / uR.x, 1.), q = p / uZoom + uPan, uv = q * as + .5; vec4 a = texture(tA, uv), b = texture(tB, uv); b.xy = texelFetch(tB, ivec2(clamp(uv, .0, .9999) * vec2(textureSize(tB, 0))), 0).xy;
-    vec3 n = vec3(a.xy * 2. - 1., 0.); n.z = sqrt(max(0., 1. - dot(n.xy, n.xy))); float ed = a.w / 1.6, skin = b.w; vec2 c = q + (b.xy - .5) * 3. / uF, cu = c * as + .5;
-    float br = textureLod(tN, c * .55 + vec2(uT * .019, -uT * .012), 0.).r, sl = textureLod(tN, c * 1.7 + vec2(-uT * .010, uT * .031), 0.).g, fl = texture(tN, q * 2.6 - vec2(0., uT * .06)).b;
-    float ig = smoothstep(0., .38, uIgn * 2.3 - length(q * vec2(.60, 1.1)) * 1.05 - sl * .55), m = mix(textureLod(tM, uv, 0.).r, textureLod(tM, cu, 0.).r, uLump), dim = 1. - smoothstep(.42, .95, length((uv - .5) * vec2(1.25, 1.15))) * .5, hot = texture(tH, uv).r;
-    float T = m * ig * (.66 + .52 * br) + hot * (.55 + .75 * sl) * (.6 + .5 * b.z) + smoothstep(.02, .55, uBoil * 1.55 - (1. - br) * .62 - (1. - sl) * .25) * (.55 + .55 * br); T *= (.80 + .40 * b.z) * dim;
-    float ck = exp(-ed * 9.5), g = T * (.40 + .86 * ck + 1.25 * (skin - .44) + .22 * (fl - .5));
-    float L = max(dot(n, normalize(vec3(-.42, .62, .55))), 0.), sp = pow(max(dot(n, normalize(vec3(-.22, .46, .86))), 0.), 22.);
-    vec3 coal = vec3(.088, .078, .078) * (.35 + .95 * skin) * (.16 + 1.85 * L) + sp * vec3(.15, .135, .135) * (.4 + skin); coal *= mix(.16, 1., smoothstep(.0, .20, ed));
-    vec2 e = vec2(.05 * as.x, .05); float near = soft(uv) * ig; vec2 gr = vec2(soft(uv + vec2(e.x, 0.)) - soft(uv - vec2(e.x, 0.)), soft(uv + vec2(0., e.y)) - soft(uv - vec2(0., e.y))) * ig;
-    float lit = near + hot * .9 + uBoil * .6; coal += vec3(1., .25, .055) * lit * (.05 + .34 * max(dot(n, normalize(vec3(gr * 5., .42))), 0.)) * mix(.35, 1., smoothstep(0., .16, ed));
-    float ash = smoothstep(.25, 1., T) * smoothstep(.50, .78, skin) * (1. - ck) * .55; vec3 col = mix(coal, vec3(.42, .30, .25) * (.25 + L * .8), ash * .5);
-    vec3 hotc = ember(g * 1.16) * smoothstep(.03, .30, g) * (1. - ash * .45) * (.80 + .34 * L); col = col * (1. - min(1., hotc.r)) + hotc; col += vec3(1., .26, .04) * lit * .085;
-    vec2 s = p * .8 + vec2(uT * .012, -uT * .045); float sm = texture(tN, s + (texture(tN, s * 1.7 + uT * .01).g - .5) * .22).r; col += smoothstep(.52, .95, sm) * (.035 + .16 * lit) * vec3(1., .62, .46);
-    col *= mix(dim, 1., min(1., hotc.r)) * uDim; o = vec4(col + grain(), 1.);
+    vec2 p = (gl_FragCoord.xy - .5 * uR) / uR.y, as = vec2(uR.y / uR.x, 1.), q = p / uZoom + uPan, uv = q * as + .5, g = uv * uN, id = floor(g), f = g - id, m = f - .5, c = abs(m); vec4 r = h4(id + 3.7);
+    float n1 = texture(tN, q * vec2(2.2, 5.) + r.xy * .3).g, n2 = texture(tN, q * 6.).b, sd = length(max(c - .46, 0.)) + min(max(c.x - .46, c.y - .46), 0.) - .04, d = -sd - .010 - (texture(tN, g * .13).r - .5) * .012, px = 1.5 * uN.y / uR.y / uZoom, tile = smoothstep(0., px, d);
+    float l = max(0., log2(float(textureSize(tM, 0).y) / uR.y / uZoom)); vec2 mu = (id + clamp(m + vec2(-m.y, m.x) * (r.z - .5) * .014 + .5 + (r.xy - .5) * .017, .0, 1.)) / uN;
+    vec3 ink = textureLod(tM, mu, l).rgb, wide = textureLod(tM, mu, l + 4.).rgb, k = vec3(.3, .55, .15); float pool = clamp(dot(wide - ink, k), 0., 1.), blue = clamp((ink.b - ink.r) * 1.7, 0., 1.);
+    ink = mix(ink, vec3(1.), blue * (.26 * n1 + .12 * n2)) * (1. - pool * .26);
+    float pr = uIgn * 2.3 - length(q * vec2(.62, 1.)) - (n1 - .5) * .4, pm = smoothstep(0., .14, pr);
+    vec3 col = vec3(.905, .905, .875) * (.945 + .07 * r.w) * mix(vec3(1.), vec3(.93, .97, 1.03), r.x * .6) * (.97 + .05 * n2) * mix(vec3(1.), ink, pm);
+    vec2 dir = c.x > c.y ? vec2(sign(m.x), 0.) : vec2(0., sign(m.y)), n = dir * smoothstep(.045, 0., d) * .38 + (r.yz - .5) * .07 + (vec2(texture(tN, q * 1.5 + r.xy).r, texture(tN, q * 1.5 + r.zw).g) - .5) * .11; col *= 1. + dot(n, vec2(-.53, .85)) * .5;
+    float big = mix(.74, 1.02, smoothstep(.7, 1.3, uR.x / uR.y)), sw = sin(uT * .55) * .016 + sin(uT * .93 + 1.) * .008; vec2 z = (q - .5 / as) / big; z += vec2(-z.y, z.x) * sw + (vec2(texture(tN, q * .5 + uT * .012).r, texture(tN, q * .5 - uT * .010).g) - .5) * .030; z += 1.;
+    float sun = 1. - (textureLod(tS, z, 2.2).r * .62 + textureLod(tS, z + vec2(.012, .016), 3.6).r * .38) * smoothstep(0., .22, min(z.x, z.y));
+    vec3 day = mix(vec3(.735, .76, .80), vec3(1.075, 1.06, 1.015), sun); col *= day; vec2 h = (q - uSun + n * 1.5) * vec2(1.15, .9); col += exp(-dot(h, h) * 9.) * (.05 + .13 * sun);
+    col = mix(vec3(.70, .675, .62) * (.78 + .36 * n2) * day, col, tile);
+    float hot = texture(tH, uv).r, T = max(hot * .8, smoothstep(0., .55, uBoil * 2.2 - length(q * vec2(.8, 1.)) * 1.15 - (textureLod(tN, q * 1.3, 2.5).g - .5) * .5)), fl = .30 + 1.15 * smoothstep(.28, .72, texture(tN, q * 1.25 - vec2(uT * .02, uT * .10)).r * .7 + texture(tN, q * 4. - vec2(0., uT * .2)).g * .3);
+    col = mix(col, col * vec3(.21, .13, .10), smoothstep(.2, 1., T) * smoothstep(.02, .5, uBoil) * (.70 + .30 * smoothstep(.26, .0, d + (textureLod(tN, q * 2.2, 3.).r - .5) * .5)));
+    col += ember(T * fl * .84) * (1. - tile + exp(-max(d, 0.) * 46.) * .55) * smoothstep(0., .22, T) + vec3(1., .30, .05) * T * fl * (exp(-max(d, 0.) * 9.) * .26 + .05);
+    o = vec4(col + grain(), 1.);
   }`;
   const FILM = TOP + `
   uniform sampler2D tV; uniform float uHole, uBig, uLive, uIn; uniform vec2 uAt;
@@ -124,11 +109,11 @@
   }
   function use(g, vals) { gl.useProgram(g.p); let unit = 0; for (const k in g.u) { const [loc, type] = g.u[k], v = vals[k]; if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, v || blank); gl.uniform1i(loc, unit++); } else if (type === gl.FLOAT) gl.uniform1f(loc, v || 0); else if (type === gl.FLOAT_VEC2) gl.uniform2f(loc, v[0], v[1]); else if (type === gl.FLOAT_VEC3) gl.uniform3f(loc, v[0], v[1], v[2]); } }
   function tex({ wrap = gl.CLAMP_TO_EDGE, mip = false, w, h, fmt = gl.RGBA8 } = {}) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (w) gl.texStorage2D(gl.TEXTURE_2D, 1, fmt, w, h); return t; }
-  let blank, P, noise, bedA, bedB, mask, heatT, videoT;
+  let blank, P, noise, muralT, tiles = [16, 9], shadeT, heatT, videoT;
   const quad = gl.createVertexArray(), dots = gl.createVertexArray(), dotBuf = gl.createBuffer();
   try {
     blank = tex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    P = { noise: build(VS, NOISE), bake: build(VS, BAKE), coals: build(VS, COALS), film: build(VS, FILM), shade: build(VS, SHADE), plate: build(VS, PLATE), spark: build(SVS, SFS) };
+    P = { noise: build(VS, NOISE), wall: build(VS, WALL), film: build(VS, FILM), shade: build(VS, SHADE), plate: build(VS, PLATE), spark: build(SVS, SFS) };
   } catch (e) { console.warn('The live fire could not start', e.message); root.classList.remove('gl'); return; }
   gl.bindVertexArray(quad); const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3), fbo = gl.createFramebuffer();
@@ -143,6 +128,40 @@
     m.forEach((k, i) => { let sx = box.w / k.w, sy = each / k.cap; if (sy / sx > hi) sy = sx * hi; if (sy / sx < lo) sx = sy / lo; k.sx = sx; k.sy = sy; ext = Math.max(ext, sy * k.cap); });
     const top = box.y + (box.h - (ext * lines.length + gap * (lines.length - 1))) / 2; m.forEach((k, i) => { x.setTransform(k.sx, 0, 0, k.sy, box.x + (box.w - k.w * k.sx) / 2 - k.x0 * k.sx, top + i * (ext + gap) + k.cap * k.sy); x.fillText(k.l, 0, 0); }); return c;
   }
+  // the shadow of an orange tree just out of view, up in the right corner
+  function treeShade() {
+    const n = 1024, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.fillStyle = '#000'; x.fillRect(0, 0, n, n); x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = 'round'; let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const leaf = (px, py, len, a) => { x.save(); x.translate(px, py); x.rotate(a); x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(len * .45, -len * .26, len, 0); x.quadraticCurveTo(len * .45, len * .26, 0, 0); x.fill(); x.restore(); };
+    const limb = (px, py, a, len, w, deep) => { const steps = Math.round(len / 22); for (let i = 0; i < steps; i++) { a += (rnd() - .5) * .22 + .012; const nx = px + Math.cos(a) * 22, ny = py + Math.sin(a) * 22; x.lineWidth = Math.max(2, w * (1 - i / steps)); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; if (i > 1 || deep) for (const s of [-1, 1]) if (rnd() < .74) leaf(px, py, 46 + rnd() * 34, a + s * (.55 + rnd() * .7)); if (!deep && i > 2 && rnd() < .34) limb(px, py, a + (rnd() < .5 ? -1 : 1) * (.5 + rnd() * .4), len * (.28 + rnd() * .22), w * .5, 1); } leaf(px, py, 62, a); };
+    limb(1040, 190, 2.96, 720, 13, 0); limb(1040, 20, 2.62, 560, 12, 0); limb(900, -20, 2.35, 420, 9, 0); limb(1050, 430, 2.80, 400, 9, 0); limb(640, -30, 2.2, 260, 8, 0);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); shadeT = inkTex(c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); c.width = c.height = 1;
+  }
+  /* ---------- the painted wall: border, branches, rooster and the name, laid out for this screen ---------- */
+  const art = {}, SIGN = '"Bevan", Rockwell, Georgia, serif', BLUE = '#1b3f94', GOLD = '#f3b32a';
+  const fetchArt = () => Promise.all(['friso', 'canto', 'ramo', 'galo'].map((n) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = `img/${n}.svg`; art[n] = im; })));
+  function mural() {
+    const T = wide ? lim(H / 10.5, 56, 124) : lim(W / 10, 34, 74); tiles = [Math.max(6, Math.round(W / T)), Math.max(6, Math.round(H / T))]; const tw = W / tiles[0], th = H / tiles[1], k = Math.min(2560 / W, Math.min(devicePixelRatio || 1, 2)), c = document.createElement('canvas'), x = c.getContext('2d'); c.width = Math.round(W * k); c.height = Math.round(H * k); x.scale(k, k); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    const has = (n) => art[n] && art[n].naturalWidth, turned = (im, cx, cy, w, h, a, flip = 1) => { x.save(); x.translate(cx, cy); x.rotate(a); x.scale(flip, 1); x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); };
+    if (has('friso') && has('canto')) { const Q = Math.PI / 2, one = (im, w, h) => { const o = document.createElement('canvas'); o.width = Math.ceil(w * k); o.height = Math.ceil(h * k); o.getContext('2d').drawImage(im, 0, 0, o.width, o.height); return o; }, ea = one(art.friso, tw, th), eb = one(art.friso, th, tw), co = one(art.canto, tw, th), cp = one(art.canto, th, tw);
+      for (let i = 1; i < tiles[0] - 1; i++) { turned(ea, (i + .5) * tw, th / 2, tw, th, 0); turned(ea, (i + .5) * tw, H - th / 2, tw, th, Q * 2); } for (let i = 1; i < tiles[1] - 1; i++) { turned(eb, tw / 2, (i + .5) * th, th, tw, -Q); turned(eb, W - tw / 2, (i + .5) * th, th, tw, Q); }
+      turned(co, tw / 2, th / 2, tw, th, 0); turned(cp, W - tw / 2, th / 2, th, tw, Q); turned(co, W - tw / 2, H - th / 2, tw, th, Q * 2); turned(cp, tw / 2, H - th / 2, th, tw, -Q); }
+    x.lineJoin = 'round'; x.textBaseline = 'alphabetic'; x.font = `200px ${SIGN}`; const CAP = x.measureText('H').actualBoundingBoxAscent || 140;
+    // one line of shop-sign lettering: gold shade to the lower right, a white gap, then cobalt
+    const sign = (s, cx, base, sx, sy, deep, mid) => { x.save(); x.translate(cx, base); x.scale(sx, sy); const m = x.measureText(s), ox = mid ? -(m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2 : 0, u = 1 / sx, v = 1 / sy, lw = 2 / (sx + sy), n = Math.max(2, Math.ceil(deep * k)); x.strokeStyle = BLUE; x.lineWidth = (deep * .62) * lw; x.strokeText(s, ox + deep * u, deep * v); x.fillStyle = GOLD; x.strokeStyle = GOLD; x.lineWidth = lw * .6; for (let i = n; i >= 0; i--) { x.fillText(s, ox + deep * u * i / n, deep * v * i / n); } x.strokeStyle = '#fff'; x.lineWidth = deep * .5 * lw; x.strokeText(s, ox, 0); x.fillStyle = BLUE; x.fillText(s, ox, 0); x.restore(); };
+    const fit = (s, w, cap, lo, hi) => { const m = x.measureText(s), nw = m.actualBoundingBoxRight + m.actualBoundingBoxLeft; let sx = w / nw, sy = cap / CAP; if (sy > sx * hi) sy = sx * hi; if (sy < sx * lo) sx = sy / lo; return { sx, sy, w: nw * sx, cap: sy * CAP }; };
+    const arch = (s, cx, base, size, w, R) => { const e = size / 200, ws = [...s].map((ch, i) => x.measureText(s.slice(0, i + 1)).width - x.measureText(s.slice(0, i)).width), sum = ws.reduce((a, b) => a + b, 0) * e, gap = Math.max(0, (w - sum) / (s.length - 1)); let at = -(sum + gap * (s.length - 1)) / 2; [...s].forEach((ch, i) => { const cw = ws[i] * e, a = (at + cw / 2) / R; x.save(); x.translate(cx + Math.sin(a) * R, base + R - Math.cos(a) * R); x.rotate(a); if (ch !== ' ') sign(ch, 0, 0, e, e, Math.max(1.6, size * .055), true); x.restore(); at += cw + gap; }); return R - Math.cos((w / 2) / R) * R; };
+    const mid = W / 2, top = th + 8, low = H - $('[data-open-say]').offsetHeight - 116 - (wide ? 16 : 8), bh = low - top, bird = (h, base) => { const w = h * 870 / 1200; if (has('galo')) x.drawImage(art.galo, mid - w * .505, base - h, w, h); return w; }, twig = (sx, y, w, dirx) => { if (!has('ramo')) return; const h = w * 250 / 690; x.save(); x.translate(sx, y); x.scale(dirx, 1); x.drawImage(art.ramo, 0, 0, w, h); x.restore(); };
+    if (wide) {
+      const rh = bh * .80, rw = rh * .725, fs = lim(bh * .155, 28, 124), aw = Math.min(W * .62, fs * 9.3), edge = tw + Math.max(14, W * .018), room = mid - rw / 2 - edge - W * .018, a = fit('GRILL', room, bh * .33, .7, 1.6), b = fit('HOUSE', room, a.cap, .7, 1.75), cap = Math.min(a.cap, b.cap), base = top + bh * .50 + cap / 2, tip = Math.min(room * 1.02, (low - base) / (250 / 690) * .96);
+      twig(mid - rw * .30, base + (low - base) * .10, tip, -1); twig(mid + rw * .30, base + (low - base) * .10, tip, 1); bird(rh, low);
+      arch('The Portuguese', mid, top + fs * .86, fs, aw, aw * 1.5); const deep = cap * .055; sign('GRILL', edge + room / 2, base, a.sx, cap / CAP, deep, true); sign('HOUSE', W - edge - room / 2, base, b.sx, cap / CAP, deep, true);
+    } else {
+      const inn = W - tw * 2 - 18, two = bh > W * 1.12, fs = lim(Math.min(bh * .115, inn * .112), 18, 70), rows = two ? ['GRILL', 'HOUSE'] : ['GRILL HOUSE'], f = rows.map((s) => fit(s, inn - 6, two ? inn * .235 : inn * .17, .7, 1.75)), cap = Math.min(...f.map((v) => v.cap)), gap = cap * .20, words = cap * rows.length + gap * (rows.length - 1), rh = Math.min(bh - fs * 1.32 - words - cap * .30, inn * 1.12), slack = Math.max(0, bh - fs * 1.32 - words - cap * .30 - rh) / 2, foot = low - words - cap * .24 - slack;
+      twig(mid - rh * .14, foot - inn * .22, inn * .47, -1); twig(mid + rh * .14, foot - inn * .22, inn * .47, 1); bird(rh, foot); arch('The Portuguese', mid, top + fs * .86 + slack, fs, Math.min(inn * .92, fs * 9.2), inn * 1.35);
+      rows.forEach((s, i) => sign(s, mid, low - slack * .5 - (rows.length - 1 - i) * (cap + gap), f[i].sx, cap / CAP, cap * .06, true));
+    }
+    if (muralT) gl.deleteTexture(muralT); muralT = tex({ mip: true }); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); c.width = c.height = 1;
+  }
   function inkTex(c) { const t = tex({ mip: true }); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); return t; }
 
   /* ---------- sizes ---------- */
@@ -151,12 +170,7 @@
   function fitCanvas() { cv.width = Math.round(W * base() * Q); cv.height = Math.round(H * base() * Q); }
   function resize() {
     const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; W = w; H = h; as = W / H; wide = as > 1.05; fitCanvas();
-    F = wide ? 27 : lim(20 / as, 28, 46); const bw = Math.round(Math.min(2560, W * Math.min(1.3 * (devicePixelRatio || 1), 1.8))), bh = Math.round(bw / as); [bedA, bedB].forEach((t) => t && gl.deleteTexture(t)); bedA = tex({ w: bw, h: bh }); bedB = tex({ w: bw, h: bh });
-    gl.bindTexture(gl.TEXTURE_2D, bedB); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); paintTo([bedA, bedB], bw, bh, P.bake, { uR: [bw, bh], uF: F, tN: noise });
-    sayH = $('[data-film-say]').offsetHeight;
-    // the name, two rows, filling the screen between the logo and the buttons
-    const mh = 900, mw = Math.round(mh * as), safe = $('[data-open-say]').offsetHeight + 116, y0 = lim(112 / H, .115, .24), y1 = 1 - lim((safe + (wide ? 34 : 12)) / H, .2, .5); if (mask) gl.deleteTexture(mask);
-    const c = letter(['GRILL', 'HOUSE'], mw, mh, { x: mw * (wide ? .075 : .055), w: mw * (wide ? .85 : .89), y: mh * y0, h: mh * (y1 - y0) }, mh * (wide ? .05 : .03), .6, wide ? 1.35 : 2.5, wide ? 13 : 12); { const f = document.createElement('canvas'); f.width = mw; f.height = mh; const x = f.getContext('2d'); x.scale(1, -1); x.drawImage(c, 0, -mh); mask = inkTex(f); }
+    sayH = $('[data-film-say]').offsetHeight; mural();
     // plates and their names
     L = wide ? { at: [0, -.075], size: Math.min(.365, as * .30, (as * .5 - (W * .045 + 235) / H + .055) / 1.22), oval: 1.22, word: [0, .235], box: [as * .475, .185] } : (() => { const top = .5 - 40 / H, bh = lim(as * .20, .085, .13), low = -.5 + ($('.dishes li').offsetHeight + 14) / H, room = top - bh * 2 + .05 - low, r = Math.min(as * .5, room / 2); return { at: [0, low + room / 2], size: r, oval: Math.min(as * .56, room / 1.44) / r, word: [0, top - bh], box: [as * .475, bh] }; })();
     for (const d of DISH) if (d.word) { if (d.ink1) gl.deleteTexture(d.ink1); const tw = Math.min(2048, Math.round(W * Math.min(devicePixelRatio || 1, 1.5))), th = Math.round(tw * L.box[1] / L.box[0]); d.ink1 = inkTex(letter([d.word], tw, th, { x: 0, y: th * .02, w: tw, h: th * (d.key === 'chourico' ? .84 : .96) }, 0, .55, wide ? 1.5 : 2.3)); }
@@ -201,13 +215,13 @@
     ptr.sx += (ptr.x - ptr.sx) * (1 - Math.exp(-dt * 3)); ptr.sy += (ptr.y - ptr.sy) * (1 - Math.exp(-dt * 3)); let done = -1, now1 = null, fr = 0; DISH.forEach((d, i) => { const f = lim((s - d.at[0]) / (d.at[1] - d.at[0])); if (f >= 1) done = i; else if (f > 0 && !now1) { now1 = d; fr = f; } });
     const hole = part(s, HOLE[0], HOLE[1]), boil = part(s, BOIL[0], BOIL[1]); roll(done < 0 && tries < 4); // it runs from the start, so nothing has to wake up when the hole opens
     if (done < 0) {
-      stoke(dt); if (ign < 1) ign = Math.min(1, ign + dt / 2.3);
-      use(P.coals, { uR: [cv.width, cv.height], uT: t, tN: noise, tA: bedA, tB: bedB, tM: mask, tH: heatT, uF: F, uZoom: 1.035 + part(s, 0, HOLE[1]) * .34, uPan: [ptr.sx * .008, ptr.sy * .008], uIgn: ign, uBoil: boil * .72, uLump: wide ? .5 : .36, uDim: 1 }); tri();
+      stoke(dt); if (ign < 1) ign = Math.min(1, ign + dt / 2.5);
+      use(P.wall, { uR: [cv.width, cv.height], uT: t, tN: noise, tM: muralT, tH: heatT, tS: shadeT, uN: tiles, uZoom: 1.012 + part(s, 0, HOLE[1]) * .34, uPan: [ptr.sx * .004, ptr.sy * .004], uSun: [ptr.sx * .9 - .32, ptr.sy * .9 + .22], uIgn: ign, uBoil: boil }); tri();
       if (hole > 0) { if (fresh && film.readyState > 1) { gl.bindTexture(gl.TEXTURE_2D, videoT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, film); fresh = false; Fire.film = true; } const big = wide ? .44 : Math.min(as * .62, .40); use(P.film, { uR: [cv.width, cv.height], uT: t, tN: noise, tV: videoT, uHole: -.12 + hole * (big + .10), uBig: big * 1.13, uAt: [0, .055], uLive: 1, uIn: 1 - (1 - hole) * .22 }); tri(); }
-      const f0 = HOLE[0] + (HOLE[1] - HOLE[0]) * .62; use(P.shade, { uR: [cv.width, cv.height], uT: t, tN: noise, uA: 1 - part(s, .12, HOLE[0] + .15), uB: part(s, f0, f0 + .25), uTop: Math.min(.8, sayH / H) }); tri();
+      const f0 = HOLE[0] + (HOLE[1] - HOLE[0]) * .62; use(P.shade, { uR: [cv.width, cv.height], uT: t, tN: noise, uA: 0, uB: part(s, f0, f0 + .25), uTop: Math.min(.8, sayH / H) }); tri();
     } else plate(DISH[done], 1, t, now);
     if (now1) plate(now1, fr, t, now);
-    const f = fr; fly(dt, t, now1 ? 95 * (small ? .5 : 1) : done < 0 ? (ign < 1 ? 60 : 16 + hole * 14) : 0, () => (now1 ? [(R() - .5) * as, f * 1.3 - .72 + R() * .12, 1.7] : ptr.push > .2 && R() < .6 ? [ptr.x + (R() - .5) * .08, ptr.y + (R() - .5) * .06, 1.3] : [(R() - .5) * as * .95, R() * .8 - .5, .9]));
+    const f = fr; fly(dt, t, now1 ? 95 * (small ? .5 : 1) : done < 0 ? boil * 14 + hole * 18 + (ptr.push > .2 ? 10 : 0) : 0, () => (now1 ? [(R() - .5) * as, f * 1.3 - .72 + R() * .12, 1.7] : ptr.push > .2 && R() < .6 ? [ptr.x + (R() - .5) * .08, ptr.y + (R() - .5) * .06, 1.3] : [(R() - .5) * as * .95, R() * .8 - .5, .9]));
     dirty = false; lastDraw = now;
   }
   const Fire = window.Fire = { END, DISH, HOLE, small, get s() { return s; }, get q() { return Q; }, light() { ign = 0; lastDraw = 0; root.classList.add('lit'); setTimeout(plates, 400); }, setMenu(hex) { menuBg = rgb(hex); dirty = true; },
@@ -219,8 +233,8 @@
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; root.classList.remove('gl', 'lit'); dispatchEvent(new Event('fire-off')); });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (cv.clientWidth !== W || Math.abs(cv.clientHeight - H) > 4) resize(); }, 160); });
 
-  const go = async () => { try { await Promise.race([document.fonts.load(`200px ${FONT}`, 'GRILL HOUSE Ç'), wait(3500)]); } catch (e) { /* system letters will do */ }
-    resize(); if (!W) return; for (const d of DISH) { s = d.at[0] + .2; draw(performance.now(), .001); } s = (HOLE[0] + HOLE[1]) / 2; draw(performance.now(), .001); s = 0; roll(false); sp.forEach((x) => { x.life = 0; }); gl.finish(); // every effect is drawn once before anyone sees it
+  const go = async () => { try { await Promise.race([Promise.all([document.fonts.load(`200px ${FONT}`, 'CHOURIÇO'), document.fonts.load('200px "Bevan"', 'The Portuguese GRILL HOUSE'), fetchArt()]), wait(3500)]); } catch (e) { /* system letters will do */ }
+    treeShade(); resize(); if (!W) return; for (const d of DISH) { s = d.at[0] + .2; draw(performance.now(), .001); } s = (HOLE[0] + HOLE[1]) / 2; draw(performance.now(), .001); s = 0; roll(false); sp.forEach((x) => { x.life = 0; }); gl.finish(); // every effect is drawn once before anyone sees it
     Fire.on = true; dispatchEvent(new Event('fire-on')); };
   go();
 })();

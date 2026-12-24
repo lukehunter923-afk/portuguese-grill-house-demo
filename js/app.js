@@ -71,7 +71,7 @@
   document.addEventListener('click', async (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return; const goal = document.getElementById(a.hash.slice(1)); if (!goal) return; e.preventDefault(); history.pushState(null, '', a.hash); const y = () => (goal.id === 'top' ? 0 : goal.getBoundingClientRect().top + scrollY + (goal.id === 'menu' ? 1 : 0));
     if (!motion) scrollTo({ top: y(), behavior: 'instant' });
-    else if (Math.abs(y() - scrollY) > innerHeight * 2.2) { veil.style.background = goal.id === 'top' ? '#120D0C' : getComputedStyle(goal).backgroundColor; veil.classList.add('on'); await wait(330); if (lenis) lenis.scrollTo(y(), { immediate: true, force: true }); else scrollTo({ top: y(), behavior: 'instant' }); glide = null; await wait(110); veil.classList.remove('on'); }
+    else if (Math.abs(y() - scrollY) > innerHeight * 2.2) { veil.style.background = goal.id === 'top' ? '#E6E7E0' : getComputedStyle(goal).backgroundColor; veil.classList.add('on'); await wait(330); if (lenis) lenis.scrollTo(y(), { immediate: true, force: true }); else scrollTo({ top: y(), behavior: 'instant' }); glide = null; await wait(110); veil.classList.remove('on'); }
     else if (lenis) lenis.scrollTo(y(), { duration: 1.1, easing: (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2) }); else scrollTo({ top: y(), behavior: 'smooth' });
     if (goal.id !== 'top') { goal.tabIndex = -1; goal.focus({ preventScroll: true }); }
   });
